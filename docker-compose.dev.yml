@@ -1,0 +1,44 @@
+# Разработка с hot reload: docker compose -f docker-compose.dev.yml up
+#   сайт → http://localhost:5173, API → http://localhost:4000
+services:
+  mongo:
+    image: mongo:8
+    ports: ['27017:27017']
+    volumes: [mongo-dev:/data/db]
+
+  deps:
+    image: node:26-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: npm ci
+
+  core:
+    image: node:26-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: npx tsc -p packages/core --watch --preserveWatchOutput
+    depends_on: { deps: { condition: service_completed_successfully } }
+
+  api:
+    image: node:26-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: npm run dev -w @kpi/api
+    environment:
+      MONGO_URI: mongodb://mongo:27017/kpi_quality
+      CORS_ORIGIN: http://localhost:5173
+    ports: ['4000:4000']
+    depends_on: [mongo, core]
+
+  web:
+    image: node:26-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: npm run dev -w @kpi/web
+    environment:
+      VITE_API_PROXY: http://api:4000
+    ports: ['5173:5173']
+    depends_on: [core]
+
+volumes:
+  mongo-dev:

@@ -1,0 +1,35 @@
+{
+  "name": "kpi-quality",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Метод оценки качества программных проектов на основе KPI",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.22"
+  },
+  "scripts": {
+    "build": "npm run build -w @kpi/core && npm run build -w @kpi/api && npm run build -w @kpi/web",
+    "dev:api": "npm run dev -w @kpi/api",
+    "dev:web": "npm run dev -w @kpi/web",
+    "test": "npm run build -w @kpi/core && vitest run",
+    "lint": "eslint .",
+    "typecheck": "npm run build -w @kpi/core && tsc -p apps/api --noEmit && tsc -p apps/web --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
