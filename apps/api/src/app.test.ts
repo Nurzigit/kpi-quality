@@ -24,6 +24,12 @@ const fakeGithub: Fetch = async (url) => {
   const recent = new Date().toISOString();
   const created = new Date(Date.now() - 4 * 86_400_000).toISOString();
   if (u.includes('/missing/')) return new Response('{}', { status: 404 });
+  if (u.includes('/limited/'))
+    return new Response('{}', {
+      status: 403,
+      headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' },
+    });
+  if (u.includes('/forbidden/')) return new Response('{}', { status: 403 });
   if (u.includes('/commits')) return json(Array.from({ length: 60 }, () => ({})));
   if (u.includes('/reviews')) return json(u.includes('/pulls/1/') ? [{}] : []);
   if (u.includes('/pulls'))
@@ -191,6 +197,12 @@ describe('authenticated features', () => {
     expect(
       (await agent.post('/api/integrations/github/import').send({ repo: 'missing/repo' })).status,
     ).toBe(404);
+    expect(
+      (await agent.post('/api/integrations/github/import').send({ repo: 'limited/repo' })).status,
+    ).toBe(429);
+    expect(
+      (await agent.post('/api/integrations/github/import').send({ repo: 'forbidden/repo' })).status,
+    ).toBe(403);
     expect(
       (await agent.post('/api/integrations/github/import').send({ repo: 'not a repo' })).status,
     ).toBe(400);

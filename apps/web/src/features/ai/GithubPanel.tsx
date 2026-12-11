@@ -57,7 +57,9 @@ export function GithubPanel() {
       </form>
       {run.error && (
         <p role="alert" className="mt-3 text-sm text-g-quality">
-          {run.error instanceof ApiError ? run.error.message : String(run.error)}
+          {run.error instanceof ApiError && [403, 404, 429].includes(run.error.status)
+            ? t(`ai.github.errors.${run.error.status}`)
+            : run.error.message}
         </p>
       )}
       {data && (

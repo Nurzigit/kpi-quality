@@ -49,8 +49,15 @@ export async function importGithubMetrics(
       signal: AbortSignal.timeout(15_000),
     });
     if (res.status === 404) throw new GithubError(404, 'Repository not found or not accessible');
-    if (res.status === 403 || res.status === 429)
-      throw new GithubError(429, 'GitHub API rate limit exceeded');
+    const limited =
+      res.status === 429 ||
+      (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0');
+    if (limited) {
+      const reset = Number(res.headers.get('x-ratelimit-reset'));
+      const when = reset ? ` until ${new Date(reset * 1000).toISOString()}` : '';
+      throw new GithubError(429, `GitHub API rate limit exceeded${when}`);
+    }
+    if (res.status === 403) throw new GithubError(403, 'GitHub API access denied');
     if (!res.ok) throw new GithubError(502, `GitHub API error ${res.status}`);
     return (await res.json()) as T;
   };
@@ -63,7 +70,8 @@ export async function importGithubMetrics(
       `/pulls?state=closed&sort=updated&direction=desc&per_page=50`,
     )
   ).filter((p) => p.merged_at && new Date(p.merged_at) >= since);
-  const sample = pulls.slice(0, 20);
+  // Без токена лимит GitHub всего 60 запросов в час: проверяем меньше PR.
+  const sample = pulls.slice(0, opts.token ? 20 : 5);
   const reviewed = (
     await Promise.all(sample.map((p) => get<unknown[]>(`/pulls/${p.number}/reviews?per_page=1`)))
   ).filter((r) => r.length > 0).length;
