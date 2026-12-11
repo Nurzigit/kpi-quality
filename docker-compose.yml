@@ -18,6 +18,12 @@ services:
       MONGO_URI: mongodb://mongo:27017/kpi_quality
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      JWT_SECRET: ${JWT_SECRET:?Задайте JWT_SECRET в файле .env (см. .env.example)}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-5}
     depends_on:
       mongo: { condition: service_healthy }
 
